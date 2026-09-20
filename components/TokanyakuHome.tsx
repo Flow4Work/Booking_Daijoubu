@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Language = "ja" | "en";
 type Category = "restaurant" | "hair" | "nail" | "beauty";
@@ -257,6 +257,28 @@ export default function TokanyakuHome() {
   const [errorField, setErrorField] = useState<ErrorField>("");
   const [requestCode, setRequestCode] = useState("");
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const requestedLanguage = params.get("lang");
+    if (requestedLanguage === "en" || requestedLanguage === "ja") {
+      setLanguage(requestedLanguage);
+    }
+
+    const placeName = params.get("restaurant") || params.get("name") || params.get("placeName") || "";
+    const placeUrl = params.get("url") || params.get("placeUrl") || params.get("restaurantUrl") || "";
+    const placeAddress = params.get("address") || params.get("placeAddress") || "";
+
+    if (placeName || placeUrl || placeAddress) {
+      setForm((current) => ({
+        ...current,
+        category: "restaurant",
+        placeName: placeName || current.placeName,
+        placeUrl: placeUrl || current.placeUrl,
+        placeAddress: placeAddress || current.placeAddress,
+      }));
+    }
+  }, []);
+
   const minimumDate = useMemo(() => {
     const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
     return new Intl.DateTimeFormat("en-CA", {
@@ -299,6 +321,15 @@ export default function TokanyakuHome() {
       partySizeNumber >= 1 &&
       partySizeNumber <= 20,
   );
+
+  function switchLanguage(nextLanguage: Language) {
+    setLanguage(nextLanguage);
+    clearError();
+    const params = new URLSearchParams(window.location.search);
+    params.set("lang", nextLanguage);
+    const query = params.toString();
+    window.history.replaceState(null, "", query ? `${window.location.pathname}?${query}${window.location.hash}` : window.location.pathname);
+  }
 
   function clearError(field?: ErrorField) {
     if (!field || errorField === field || errorField === "general") {
@@ -521,8 +552,8 @@ export default function TokanyakuHome() {
             {copy.explore}
           </button>
           <div className="tokanyaku-language" aria-label="Language selector">
-            <button className={language === "ja" ? "active" : ""} type="button" onClick={() => { setLanguage("ja"); clearError(); }}>日本語</button>
-            <button className={language === "en" ? "active" : ""} type="button" onClick={() => { setLanguage("en"); clearError(); }}>EN</button>
+            <button className={language === "ja" ? "active" : ""} type="button" onClick={() => switchLanguage("ja")}>日本語</button>
+            <button className={language === "en" ? "active" : ""} type="button" onClick={() => switchLanguage("en")}>EN</button>
           </div>
         </nav>
       </header>
